@@ -1,0 +1,75 @@
+@startuml organization_service_components
+skinparam componentStyle uml2
+title Organization Service - Component Diagram
+
+actor "HR Administrator" as HrUser
+actor "Analyst" as Analyst
+
+package "Clients" {
+  [HR Admin Portal] as Portal <<web app>>
+  [Reporting Tool] as Reporting <<client>>
+}
+
+package "External Systems" {
+  [Corporate Directory / SSO] as Directory <<external>>
+  [Payroll System] as Payroll <<external>>
+}
+
+  component "Organization Service" as OrgService <<service>> {
+    portin "Organization API\n(REST)" as OrgApi
+    portin "Directory Sync API\n(REST / SCIM)" as ScimApi
+    [REST Controllers] as Controllers
+    [SCIM Provisioning Handler] as ScimHandler
+    [OrganizationFacade] as Facade
+    [Domain Model\n(Composite, Strategy, Adapter)] as Domain
+    [Repository\n(Data Access)] as Repo
+    [Event Publisher\n(Transactional Outbox)] as Publisher
+}
+
+queue "Event Bus" as EventBus
+
+component "Payroll Integration Service" as PayrollIntegration {
+  [Event Consumer\n(idempotent, retry, DLQ)] as Consumer
+  [Payroll Mapper\n(event -> payroll request)] as Mapper
+}
+
+database "Employee Database" as DB {
+  [employees, departments,\nmemberships, outbox]
+}
+
+interface "Payroll API (REST)" as PayrollApi
+interface "OIDC / SAML" as Sso
+
+HrUser --> Portal
+Analyst --> Reporting
+Portal --> Sso : log in
+Reporting --> Sso : log in
+Directory -- Sso
+
+Portal --> OrgApi : HTTPS / JSON\n(OAuth2 bearer token)
+Reporting --> OrgApi : HTTPS / JSON\n(read-only queries)
+Directory --> ScimApi : SCIM 2.0 push\n(users, groups)
+
+OrgApi --> Controllers
+ScimApi --> ScimHandler
+Controllers --> Facade
+ScimHandler --> Facade
+Facade --> Domain
+Domain --> Repo
+Repo --> DB : JDBC / SQL\n(transactions)
+Facade --> Publisher
+Publisher --> DB : outbox rows in\nsame transaction
+Publisher --> EventBus : publishes\nOrgChangeEvents
+
+EventBus --> Consumer
+Consumer --> Mapper
+Mapper --> PayrollApi
+PayrollApi -- Payroll
+
+note right of EventBus
+  Payroll Integration subscribes
+  to OrgChangeEvents. Asynchronous,
+  so payroll outages do not block
+  HR changes.
+end note
+@enduml

@@ -1,0 +1,200 @@
+@startuml Traffic-Monitoring-System
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+title Traffic Monitoring System - Observer, Strategy and Factory Method (variant)
+
+legend top left
+  Stereotypes mark the pattern role of each element:
+  Observer: <<Subject>>, <<ConcreteSubject>>, <<Observer>>, <<ConcreteObserver>>
+  Strategy: <<Context>>, <<Strategy>>, <<ConcreteStrategy>>
+  Factory Method (variant): <<Factory>>, <<Client>>, <<Product>>, <<ConcreteProduct>>
+endlegend
+
+package trafficmonitoring.observer {
+  interface SystemObserver <<Observer>> {
+    +onDeviceStateChanged(device: Device, message: String): void
+    +onSimulationStep(step: int, stateName: String): void
+  }
+
+  class ConsoleObserver <<ConcreteObserver>> {
+    +onDeviceStateChanged(device: Device, message: String): void
+    +onSimulationStep(step: int, stateName: String): void
+  }
+
+  class HistoryObserver <<ConcreteObserver>> {
+    -eventHistory: List<String>
+    +onDeviceStateChanged(device: Device, message: String): void
+    +onSimulationStep(step: int, stateName: String): void
+    +getEventHistory(): List<String>
+    +clearHistory(): void
+    +getEventCount(): int
+    +getEvent(index: int): String
+    +containsEvent(eventSubstring: String): boolean
+  }
+
+  class ObservableSubject <<Subject>> {
+    -observers: List<SystemObserver>
+    +attach(observer: SystemObserver): void
+    +detach(observer: SystemObserver): void
+    +notifyDeviceStateChanged(device: Device, message: String): void
+    #notifySimulationStep(step: int, stateName: String): void
+  }
+}
+
+package trafficmonitoring.simulator {
+  class Simulator <<Context>> <<ConcreteSubject>> {
+    -strategy: SimulatorStrategy
+    -deviceFactory: DeviceFactory
+    +Simulator(strategy: SimulatorStrategy)
+    +setStrategy(strategy: SimulatorStrategy): void
+    +simulate(steps: int): void
+    +getDeviceFactory(): DeviceFactory
+  }
+
+  interface SimulatorStrategy <<Strategy>> <<Client>> {
+    +initializeDevices(factory: DeviceFactory): void
+    +executeStep(step: int): void
+    +getStateName(): String
+  }
+
+  class SingleTrafficLightSimulation <<ConcreteStrategy>> {
+    -{static} VEHICLE_TRAFFIC: int = 0
+    -{static} PEDESTRIAN_TRAFFIC: int = 1
+    -{static} VEHICLE_WAITING: int = 2
+    -{static} PEDESTRIAN_WAITING: int = 3
+    -state: int
+    -simulationStateNames: String[]
+    -pedestrianSensor: PedestrianPresenceSensor
+    -vehiclePresenceSensorLeftLane: VehiclePresenceSensor
+    -vehiclePresenceSensorRightLane: VehiclePresenceSensor
+    -vehicleTrafficLightLeftLane: TrafficLightSensorActuator
+    -vehicleTrafficLightRightLane: TrafficLightSensorActuator
+    -pedestrianTrafficLight1: TrafficLightSensorActuator
+    -pedestrianTrafficLight2: TrafficLightSensorActuator
+    +initializeDevices(factory: DeviceFactory): void
+    +executeStep(step: int): void
+    +getStateName(): String
+    -switchToVehicleTraffic(): void
+    -switchToPedestrianTraffic(): void
+  }
+
+  class FourWayIntersectionSimulation <<ConcreteStrategy>> {
+    -{static} NORTH_SOUTH_TRAFFIC: int = 0
+    -{static} NORTH_SOUTH_WAITING: int = 1
+    -{static} EAST_WEST_TRAFFIC: int = 2
+    -{static} EAST_WEST_WAITING: int = 3
+    -state: int
+    -simulationStateNames: String[]
+    -northSensor: VehiclePresenceSensor
+    -southSensor: VehiclePresenceSensor
+    -eastSensor: VehiclePresenceSensor
+    -westSensor: VehiclePresenceSensor
+    -northLight: TrafficLightSensorActuator
+    -southLight: TrafficLightSensorActuator
+    -eastLight: TrafficLightSensorActuator
+    -westLight: TrafficLightSensorActuator
+    +initializeDevices(factory: DeviceFactory): void
+    +executeStep(step: int): void
+    +getStateName(): String
+    -switchToNorthSouthTraffic(): void
+    -switchToEastWestTraffic(): void
+  }
+}
+
+package trafficmonitoring.device {
+  class DeviceFactory <<Factory>> {
+    -subject: ObservableSubject
+    -createdDevices: List<Device>
+    +DeviceFactory(subject: ObservableSubject)
+    +createPedestrianSensor(name: String): PedestrianPresenceSensor
+    +createVehicleSensor(name: String): VehiclePresenceSensor
+    +createTrafficLight(name: String): TrafficLightSensorActuator
+    +getCreatedDevices(): List<Device>
+    +findDevice(name: String): Optional<Device>
+    -configure<T extends Device>(device: T): T
+    -checkUniqueName(name: String): String
+  }
+
+  abstract class Device <<Product>> {
+    -name: String
+    #subject: ObservableSubject
+    ~Device(name: String, subject: ObservableSubject)
+    +getName(): String
+    #notifyStateChange(message: String): void
+  }
+
+  class PedestrianPresenceSensor <<ConcreteProduct>> {
+    -pedestrianPresent: boolean
+    ~PedestrianPresenceSensor(name: String, subject: ObservableSubject)
+    +setPedestrianPresent(presence: boolean): void
+    +isPedestrianPresent(): boolean
+  }
+
+  class VehiclePresenceSensor <<ConcreteProduct>> {
+    -vehiclePresent: boolean
+    ~VehiclePresenceSensor(name: String, subject: ObservableSubject)
+    +isVehiclePresent(): boolean
+    +setVehiclePresent(presence: boolean): void
+  }
+
+  class TrafficLightSensorActuator <<ConcreteProduct>> {
+    -lightStatus: LightStatus
+    ~TrafficLightSensorActuator(name: String, subject: ObservableSubject)
+    +setLightStatus(status: LightStatus): void
+    +getLightStatus(): LightStatus
+  }
+
+  enum LightStatus {
+    RED
+    ORANGE
+    GREEN
+  }
+}
+
+package trafficmonitoring.main {
+  class Main {
+    +{static} main(args: String[]): void
+  }
+}
+
+' Observer pattern
+SystemObserver <|.. ConsoleObserver
+SystemObserver <|.. HistoryObserver
+ObservableSubject o--> "0..*" SystemObserver : observers
+ObservableSubject <|-- Simulator
+SystemObserver ..> Device : receives
+
+' Strategy pattern
+Simulator o--> "1" SimulatorStrategy : strategy
+SimulatorStrategy <|.. SingleTrafficLightSimulation
+SimulatorStrategy <|.. FourWayIntersectionSimulation
+
+' Factory Method (variant)
+Simulator *--> "1" DeviceFactory : deviceFactory
+SimulatorStrategy ..> DeviceFactory : creates devices with
+DeviceFactory o--> "0..*" Device : createdDevices
+DeviceFactory --> "1" ObservableSubject : subject
+DeviceFactory ..> PedestrianPresenceSensor : <<create>>
+DeviceFactory ..> VehiclePresenceSensor : <<create>>
+DeviceFactory ..> TrafficLightSensorActuator : <<create>>
+
+' Devices
+Device <|-- PedestrianPresenceSensor
+Device <|-- VehiclePresenceSensor
+Device <|-- TrafficLightSensorActuator
+Device --> "1" ObservableSubject : subject
+TrafficLightSensorActuator --> "1" LightStatus
+
+SingleTrafficLightSimulation --> "1" PedestrianPresenceSensor
+SingleTrafficLightSimulation --> "2" VehiclePresenceSensor
+SingleTrafficLightSimulation --> "4" TrafficLightSensorActuator
+FourWayIntersectionSimulation --> "4" VehiclePresenceSensor
+FourWayIntersectionSimulation --> "4" TrafficLightSensorActuator
+
+' Main
+Main ..> Simulator : <<create>>
+Main ..> ConsoleObserver : <<create>>
+Main ..> HistoryObserver : <<create>>
+Main ..> SingleTrafficLightSimulation : <<create>>
+Main ..> FourWayIntersectionSimulation : <<create>>
+@enduml

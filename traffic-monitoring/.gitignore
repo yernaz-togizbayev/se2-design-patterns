@@ -1,0 +1,12 @@
+# Maven build output
+/bin/
+/target/
+*.log
+
+# Eclipse
+.metadata/
+*.launch
+
+# OS
+.DS_Store
+Thumbs.db

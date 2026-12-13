@@ -1,0 +1,99 @@
+@startuml stage3
+skinparam classAttributeIconSize 0
+
+class Task {
+  -id : int
+  -name : String
+  -description : String
+  -dueDate : LocalDate
+  -status : TaskStatus
+  -createdAt : LocalDateTime
+  -updatedAt : LocalDateTime
+  +{static} create(name : String, description : String, dueDate : LocalDate) : Task
+  +updateName(newName : String) : void
+  +updateDescription(newDescription : String) : void
+  +updateDueDate(newDueDate : LocalDate) : void
+  +setStatus(newStatus : TaskStatus) : void
+  +markCompleted() : void
+}
+
+enum TaskStatus {
+  TODO
+  COMPLETED
+}
+
+class Category {
+  -id : int
+  -name : String
+  -description : String
+}
+
+class Project {
+  -id : int
+  -name : String
+  -description : String
+}
+
+abstract class TaskContainer {
+  #id : int
+  #tasks : Map<Integer, Task>
+  #projects : Map<Integer, Project>
+  +addTask(name : String, description : String, dueDate : LocalDate) : Task
+  +removeTask(id : int) : boolean
+  +addProject(name : String, description : String) : Project
+  +removeProject(id : int) : boolean
+  +listTasks() : List<Task>
+  +listProjects() : List<Project>
+  +listTasksByProject(project : Project) : List<Task>
+  +listTasksWithoutProject() : List<Task>
+}
+
+class User {
+  -username : String
+  -email : String
+  -passwordHash : String
+}
+
+class Team {
+  -teamName : String
+  +addMember(user : User) : void
+  +removeMember(user : User) : boolean
+}
+
+class TaskManager {
+  -users : Map<Integer, User>
+  -teams : Map<Integer, Team>
+  -categories : Map<Integer, Category>
+  +addUser(username : String, email : String, password : String) : User
+  +addTeam(teamName : String) : Team
+  +addUserToTeam(user : User, team : Team) : void
+  +addCategory(name : String, description : String) : Category
+  +assignCategory(task : Task, category : Category) : void
+  +assignTaskToProject(task : Task, project : Project) : void
+  +getTask(container : TaskContainer, id : int) : Task
+  +updateTask(container : TaskContainer, id : int, newName : String, newDescription : String, newDueDate : LocalDate, newStatus : TaskStatus) : void
+  +markCompleted(container : TaskContainer, id : int) : void
+  +searchByName(container : TaskContainer, substring : String) : List<Task>
+  +searchByStatus(container : TaskContainer, status : TaskStatus) : List<Task>
+  +searchDueBefore(container : TaskContainer, date : LocalDate) : List<Task>
+  +countByStatus(container : TaskContainer, status : TaskStatus) : long
+  +formatTasks(container : TaskContainer) : String
+  +displayTasks(container : TaskContainer) : void
+}
+
+TaskContainer <|-- User
+TaskContainer <|-- Team
+
+TaskManager "1" *-- "0..*" User
+TaskManager "1" *-- "0..*" Team
+TaskManager "1" *-- "0..*" Category
+
+Team "0..*" -- "0..*" User : members
+
+TaskContainer "1" *-- "0..*" Task
+TaskContainer "1" *-- "0..*" Project
+
+Task "0..*" -- "0..1" Project
+Task "0..*" -- "0..*" Category
+Task --> TaskStatus
+@enduml

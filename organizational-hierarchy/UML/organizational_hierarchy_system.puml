@@ -1,0 +1,216 @@
+@startuml organizational_hierarchy_system
+skinparam classAttributeIconSize 0
+set separator none
+skinparam packageStyle rectangle
+hide empty members
+title Organizational Hierarchy System - Class Diagram
+
+package "java.util.function" {
+  interface "Predicate<Employee>" as Predicate {
+    + test(e : Employee) : boolean
+    + and(other : Predicate) : Predicate
+    + or(other : Predicate) : Predicate
+    + negate() : Predicate
+  }
+}
+
+package organization {
+  interface OrganizationComponent <<Component>> {
+    + getName() : String
+    + describe(depth : int) : String
+    + displayInfo() : void
+  }
+
+  class Organization {
+    - employeeFactory : EmployeeFactory
+    - topLevelDepartments : Map<String, Department>
+    + hireEmployee(name : String, position : String, salary : double) : Employee
+    + getEmployee(employeeId : int) : Employee
+    + getAllEmployees() : List<Employee>
+    + removeEmployee(employeeId : int) : void
+    + createDepartment(name : String, managerId : int) : Department
+    + createSubDepartment(parentName : String, name : String, managerId : int) : Department
+    + removeDepartment(name : String) : void
+    + getDepartment(name : String) : Department
+    + hasDepartment(name : String) : boolean
+    + getDepartments() : List<Department>
+    + assignManager(departmentName : String, employeeId : int) : void
+    + getManager(departmentName : String) : Employee
+    + getMembers(departmentName : String) : List<Employee>
+    + addEmployeeToDepartment(departmentName : String, employeeId : int) : void
+    + removeEmployeeFromDepartment(departmentName : String, employeeId : int) : void
+    + reassignEmployee(employeeId : int, fromName : String, toName : String) : void
+    + getDepartmentsOf(employeeId : int) : List<Department>
+    + searchEmployees(strategy : SearchStrategy) : List<Employee>
+    + describe() : String
+    + displayOrganization() : void
+    - findDepartment(name : String) : Optional<Department>
+    - findParent(child : Department) : Optional<Department>
+    - allDepartments() : List<Department>
+    - requireUniqueName(name : String) : void
+  }
+
+  class OrganizationFacade <<Facade>> {
+    - organization : Organization
+    + OrganizationFacade()
+    + OrganizationFacade(organization : Organization)
+    + hireEmployee(name : String, position : String, salary : double) : int
+    + removeEmployee(employeeId : int) : void
+    + getEmployee(employeeId : int) : Employee
+    + changePosition(employeeId : int, position : String) : void
+    + changeSalary(employeeId : int, salary : double) : void
+    + createDepartment(name : String, managerId : int) : void
+    + createSubDepartment(parentName : String, name : String, managerId : int) : void
+    + removeDepartment(name : String) : void
+    + getDepartmentNames() : List<String>
+    + getSubDepartmentNames(departmentName : String) : List<String>
+    + assignManager(departmentName : String, employeeId : int) : void
+    + getManager(departmentName : String) : Employee
+    + getMembers(departmentName : String) : List<Employee>
+    + addEmployeeToDepartment(departmentName : String, employeeId : int) : void
+    + removeEmployeeFromDepartment(departmentName : String, employeeId : int) : void
+    + reassignEmployee(employeeId : int, fromName : String, toName : String) : void
+    + getDepartmentNamesOf(employeeId : int) : List<String>
+    + searchByName(text : String) : List<Employee>
+    + searchById(employeeId : int) : Optional<Employee>
+    + searchByPosition(text : String) : List<Employee>
+    + searchBySalaryRange(minSalary : double, maxSalary : double) : List<Employee>
+    + search(strategy : SearchStrategy) : List<Employee>
+    + getExternalEmployee(employeeId : int) : ExternalEmployee
+    + exportEmployeesAsJson() : String
+    + describeOrganization() : String
+    + displayOrganization() : void
+  }
+}
+
+package department {
+  class Department <<Composite>> {
+    - name : String
+    - manager : Employee
+    - components : List<OrganizationComponent>
+    + Department(name : String, manager : Employee)
+    + getName() : String
+    + getManager() : Employee
+    + setManager(manager : Employee) : void
+    + addEmployee(employee : Employee) : void
+    + removeEmployee(employee : Employee) : void
+    + hasMember(employee : Employee) : boolean
+    + getMembers() : List<Employee>
+    + addSubDepartment(subDepartment : Department) : void
+    + removeSubDepartment(subDepartment : Department) : void
+    + getSubDepartments() : List<Department>
+    + addComponent(component : OrganizationComponent) : void
+    + removeComponent(component : OrganizationComponent) : void
+    + getComponents() : List<OrganizationComponent>
+    + containsDepartment(department : Department) : boolean
+    + findDepartment(departmentName : String) : Optional<Department>
+    + searchEmployees(strategy : SearchStrategy) : List<Employee>
+    + describe(depth : int) : String
+    - collectMatches(strategy : SearchStrategy, result : List<Employee>) : void
+  }
+}
+
+package employee {
+  class Employee <<Leaf>> <<Adaptee>> {
+    - {static} nextId : int
+    - id : int
+    - name : String
+    - position : String
+    - salary : double
+    ~ Employee(name : String, position : String, salary : double)
+    + getId() : int
+    + getName() : String
+    + getPosition() : String
+    + getSalary() : double
+    + setPosition(position : String) : void
+    + setSalary(salary : double) : void
+    + describe(depth : int) : String
+    + toString() : String
+    - {static} requireText(value : String, label : String) : String
+    - {static} requireValidSalary(salary : double) : double
+  }
+
+  class EmployeeFactory <<FlyweightFactory>> {
+    - employees : Map<Integer, Employee>
+    + createEmployee(name : String, position : String, salary : double) : Employee
+    + getEmployee(id : int) : Employee
+    + containsEmployee(id : int) : boolean
+    + removeEmployee(id : int) : Employee
+    + getAllEmployees() : List<Employee>
+  }
+
+  interface ExternalEmployee <<Target>> {
+    + getEmployeeData() : String
+  }
+
+  class EmployeeAdapter <<Adapter>> {
+    - {static} GSON : Gson
+    - employee : Employee
+    + EmployeeAdapter(employee : Employee)
+    + getEmployeeData() : String
+  }
+}
+
+package search {
+  interface SearchStrategy <<Strategy>> {
+    + matches(employee : Employee) : boolean
+    + test(employee : Employee) : boolean
+  }
+  class SearchByName <<ConcreteStrategy>> {
+    - part : String
+    + SearchByName(part : String)
+    + matches(employee : Employee) : boolean
+  }
+  class SearchById <<ConcreteStrategy>> {
+    - id : int
+    + SearchById(id : int)
+    + matches(employee : Employee) : boolean
+  }
+  class SearchByPosition <<ConcreteStrategy>> {
+    - part : String
+    + SearchByPosition(part : String)
+    + matches(employee : Employee) : boolean
+  }
+  class SearchBySalaryRange <<ConcreteStrategy>> {
+    - minSalary : double
+    - maxSalary : double
+    + SearchBySalaryRange(minSalary : double, maxSalary : double)
+    + matches(employee : Employee) : boolean
+  }
+}
+
+' Composite
+OrganizationComponent <|.. Employee
+OrganizationComponent <|.. Department
+Department o-- "0..*" OrganizationComponent : components
+Department --> "1" Employee : manager
+
+' Organization and facade
+OrganizationFacade --> "1" Organization : delegates to
+Organization *-- "1" EmployeeFactory
+Organization o-- "0..*" Department : top-level departments
+OrganizationFacade ..> EmployeeAdapter : creates
+OrganizationFacade ..> SearchStrategy : creates
+
+' Shared employees
+EmployeeFactory o-- "0..*" Employee : pool (one instance per ID)
+
+' Adapter
+ExternalEmployee <|.. EmployeeAdapter
+EmployeeAdapter --> "1" Employee : adaptee
+
+' Strategy
+Predicate <|-- SearchStrategy
+SearchStrategy <|.. SearchByName
+SearchStrategy <|.. SearchById
+SearchStrategy <|.. SearchByPosition
+SearchStrategy <|.. SearchBySalaryRange
+Department ..> SearchStrategy : uses
+Organization ..> SearchStrategy : uses
+
+note bottom of EmployeeFactory
+  The only way to create employees (constructor is package-private).
+  Departments hold references to the pooled instances, so one employee
+  can be in several departments without being copied.
+end note
+@enduml

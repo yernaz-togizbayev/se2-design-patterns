@@ -1,0 +1,77 @@
+@startuml stage2
+skinparam classAttributeIconSize 0
+
+class User {
+  -username : String
+  -email : String
+  -passwordHash : String
+}
+
+class Task {
+  -id : int
+  -name : String
+  -description : String
+  -dueDate : LocalDate
+  -status : TaskStatus
+  -createdAt : LocalDateTime
+  -updatedAt : LocalDateTime
+  +{static} create(name : String, description : String, dueDate : LocalDate) : Task
+  +updateName(newName : String) : void
+  +updateDescription(newDescription : String) : void
+  +updateDueDate(newDueDate : LocalDate) : void
+  +setStatus(newStatus : TaskStatus) : void
+  +markCompleted() : void
+}
+
+enum TaskStatus {
+  TODO
+  COMPLETED
+}
+
+class Category {
+  -id : int
+  -name : String
+  -description : String
+}
+
+class Project {
+  -id : int
+  -name : String
+  -description : String
+}
+
+class TaskManager {
+  -user : User
+  -tasks : Map<Integer, Task>
+  -categories : Map<Integer, Category>
+  -projects : Map<Integer, Project>
+  +addTask(name : String, description : String, dueDate : LocalDate) : Task
+  +getTask(id : int) : Task
+  +updateTask(id : int, newName : String, newDescription : String, newDueDate : LocalDate, newStatus : TaskStatus) : void
+  +searchByName(substring : String) : List<Task>
+  +searchByStatus(status : TaskStatus) : List<Task>
+  +searchDueBefore(date : LocalDate) : List<Task>
+  +listAllTasks() : List<Task>
+  +formatAllTasks() : String
+  +displayTasks() : void
+  +markCompleted(id : int) : void
+  +removeTask(id : int) : boolean
+  +countByStatus(status : TaskStatus) : long
+  +addCategory(name : String, description : String) : Category
+  +assignCategory(task : Task, category : Category) : void
+  +addProject(name : String, description : String) : Project
+  +removeProject(id : int) : boolean
+  +assignTaskToProject(task : Task, project : Project) : void
+  +listTasksByProject(project : Project) : List<Task>
+  +listTasksWithoutProject() : List<Task>
+}
+
+TaskManager "1" *-- "1" User
+TaskManager "1" *-- "0..*" Task
+TaskManager "1" *-- "0..*" Project
+TaskManager "1" *-- "0..*" Category
+
+Task "0..*" -- "0..1" Project
+Task "0..*" -- "0..*" Category
+Task --> TaskStatus
+@enduml

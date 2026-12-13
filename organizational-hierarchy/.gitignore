@@ -1,0 +1,12 @@
+# Maven build output
+/bin/
+/target/
+*.log
+
+# Eclipse workspace (project files .project, .classpath and .settings/ are committed for Eclipse import)
+.metadata/
+*.launch
+
+# OS
+.DS_Store
+Thumbs.db
